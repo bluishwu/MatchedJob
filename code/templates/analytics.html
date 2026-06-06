@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>{% endblock %}
+
+{% block content %}
+<div class="mb-5">
+  <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Market Analytics</h1>
+  <p class="mt-1 text-sm text-slate-500">Aggregate trends across {{ '{:,}'.format(total_jobs) }} real postings.</p>
+</div>
+
+<!-- Headline stats -->
+<div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+  {% set cards = [
+    ('Postings', '{:,}'.format(head.postings)),
+    ('Companies', '{:,}'.format(head.companies)),
+    ('Remote', head.remote_pct ~ '%'),
+    ('Sponsor H-1B', head.sponsor_pct ~ '%'),
+    ('Median salary', '$' ~ '{:,}'.format(head.median_salary) if head.median_salary else 'n/a') ] %}
+  {% for label, val in cards %}
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="text-2xl font-extrabold text-slate-900">{{ val }}</div>
+    <div class="text-xs text-slate-500">{{ label }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+  {% macro card(title, cid, h='h-64') %}
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="mb-3 text-sm font-bold text-slate-900">{{ title }}</h2>
+    <div class="relative {{ h }}"><canvas id="{{ cid }}"></canvas></div>
+  </div>
+  {% endmacro %}
+
+  {{ card('Top in-demand skills', 'c_skills', 'h-72') }}
+  {{ card('Top hiring companies', 'c_companies', 'h-72') }}
+  {{ card('Top cities', 'c_cities', 'h-72') }}
+  {{ card('Demand by country', 'c_location') }}
+  {{ card('Salary distribution', 'c_salary') }}
+  {{ card('Median salary by seniority', 'c_salary_seniority') }}
+  {{ card('Seniority mix', 'c_seniority') }}
+  {{ card('Top job boards', 'c_sources', 'h-72') }}
+</div>
+
+<!-- Doughnuts -->
+<div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="mb-3 text-sm font-bold text-slate-900">Contract type</h2>
+    <div class="relative h-56"><canvas id="c_contract"></canvas></div>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="mb-3 text-sm font-bold text-slate-900">Remote vs on-site</h2>
+    <div class="relative h-56"><canvas id="c_remote"></canvas></div>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="mb-3 text-sm font-bold text-slate-900">H-1B sponsorship</h2>
+    <div class="relative h-56"><canvas id="c_sponsor"></canvas></div>
+  </div>
+</div>
+
+<script>
+  const DATA = {{ data|tojson }};
+  const INDIGO = '#4f46e5';
+  const PALETTE = ['#4f46e5','#10b981','#f59e0b','#ef4444','#06b6d4','#8b5cf6','#ec4899'];
+  Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+  Chart.defaults.color = '#64748b';
+
+  function bar(id, d, horizontal) {
+    new Chart(document.getElementById(id), {
+      type: 'bar',
+      data: { labels: d.labels, datasets: [{ data: d.values, backgroundColor: INDIGO, borderRadius: 6, maxBarThickness: 26 }] },
+      options: { indexAxis: horizontal ? 'y' : 'x', plugins: { legend: { display: false } },
+        scales: { x: { grid: { display: !horizontal } }, y: { grid: { display: horizontal } } },
+        responsive: true, maintainAspectRatio: false }
+    });
+  }
+  function doughnut(id, d) {
+    new Chart(document.getElementById(id), {
+      type: 'doughnut',
+      data: { labels: d.labels, datasets: [{ data: d.values, backgroundColor: PALETTE, borderWidth: 0 }] },
+      options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10 } } },
+        cutout: '58%', responsive: true, maintainAspectRatio: false }
+    });
+  }
+
+  bar('c_skills', DATA.skills, true);
+  bar('c_companies', DATA.companies, true);
+  bar('c_cities', DATA.cities, true);
+  bar('c_location', DATA.location, false);
+  bar('c_salary', DATA.salary, false);
+  bar('c_salary_seniority', DATA.salary_seniority, false);
+  bar('c_seniority', DATA.seniority, false);
+  bar('c_sources', DATA.sources, true);
+  doughnut('c_contract', DATA.contract);
+  doughnut('c_remote', DATA.remote);
+  doughnut('c_sponsor', DATA.sponsor);
+</script>
+{% endblock %}

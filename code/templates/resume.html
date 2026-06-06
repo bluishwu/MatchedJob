@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if not job %}
+<div class="mx-auto flex max-w-lg flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white py-20 text-center">
+  <div class="text-4xl">✍️</div>
+  <h1 class="mt-3 text-lg font-bold text-slate-900">No job selected</h1>
+  <p class="mt-1 text-sm text-slate-500">Go to Matches, then hit <span class="font-medium">Tailor resume</span> on a job.</p>
+  <a href="/" class="mt-5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">← Back to Matches</a>
+</div>
+{% else %}
+
+<div class="mb-5 rounded-2xl border border-brand-100 bg-brand-50 px-5 py-3">
+  <p class="text-xs font-medium uppercase tracking-wide text-brand-600">Tailoring resume for</p>
+  <p class="text-base font-bold text-slate-900">{{ job.title }} <span class="font-medium text-slate-500">— {{ job.company }}</span></p>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+  <aside class="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+    <form hx-post="/resume/tailor" hx-target="#resume-out" hx-swap="innerHTML"
+          hx-encoding="multipart/form-data" hx-disabled-elt="button[type=submit]"
+          hx-indicator="#tailor-spinner"
+          class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 class="text-base font-bold text-slate-900">Your resume</h2>
+
+      <div class="block text-sm">
+        <span class="mb-1 block font-medium text-slate-700">Upload (PDF / DOCX / TXT / MD)</span>
+        <div class="flex items-center gap-2">
+          <label for="resume_file_input2" class="inline-flex shrink-0 cursor-pointer items-center rounded-lg bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100">Choose file</label>
+          <span id="resume-filename2" class="truncate text-xs text-slate-500">{{ filename or 'No file chosen' }}</span>
+        </div>
+        <input id="resume_file_input2" type="file" name="resume_file" accept=".pdf,.docx,.txt,.md" class="hidden"
+               onchange="showFile(this,'resume-filename2')">
+      </div>
+      <label class="block text-sm">
+        <span class="mb-1 block font-medium text-slate-700">…or paste text{% if resume_text %} <span class="font-normal text-emerald-600">(pre-filled from your profile)</span>{% endif %}</span>
+        <textarea name="resume_text" rows="5" class="input" placeholder="Paste your resume here">{{ resume_text or '' }}</textarea>
+      </label>
+
+      <label class="flex items-center gap-2 text-sm {% if not llm_ready %}opacity-50{% endif %}">
+        <input type="checkbox" name="use_llm" class="chk" {% if llm_ready %}checked{% else %}disabled{% endif %}>
+        Use LLM to parse resume{% if not llm_ready %} (no key){% endif %}
+      </label>
+
+      <hr class="border-slate-100">
+
+      <div class="space-y-3 text-sm">
+        <div>
+          <span class="mb-1 block font-medium text-slate-700">Intensity</span>
+          <div class="flex gap-2">
+            <label class="flex-1"><input type="radio" name="intensity" value="light" class="peer hidden" checked><span class="block cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-center peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:font-semibold peer-checked:text-brand-700">Light</span></label>
+            <label class="flex-1"><input type="radio" name="intensity" value="full" class="peer hidden"><span class="block cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-center peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:font-semibold peer-checked:text-brand-700">Full</span></label>
+          </div>
+        </div>
+        <div class="{% if not llm_ready %}opacity-50{% endif %}">
+          <span class="mb-1 block font-medium text-slate-700">Model</span>
+          <div class="flex gap-2">
+            <label class="flex-1"><input type="radio" name="model_tier" value="flash" class="peer hidden" checked {% if not llm_ready %}disabled{% endif %}><span class="block cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-center peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:font-semibold peer-checked:text-brand-700">Flash · fast</span></label>
+            <label class="flex-1"><input type="radio" name="model_tier" value="pro" class="peer hidden" {% if not llm_ready %}disabled{% endif %}><span class="block cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-center peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:font-semibold peer-checked:text-brand-700">Pro · strong</span></label>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 {% if not llm_ready %}opacity-50{% endif %}"><input type="checkbox" name="thinking" class="chk" {% if not llm_ready %}disabled{% endif %}> Thinking mode (slower, deeper)</label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="one_page" class="chk"> Fit one page</label>
+      </div>
+
+      <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white shadow-sm transition hover:bg-brand-700">
+        <span id="tailor-spinner" class="spinner h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+        Tailor resume
+      </button>
+      <button type="button" hx-post="/resume/cover-letter" hx-target="#cover-out" hx-swap="innerHTML"
+              hx-include="closest form" hx-encoding="multipart/form-data"
+              hx-disabled-elt="this" hx-indicator="#cover-spinner"
+              class="flex w-full items-center justify-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 font-semibold text-brand-700 shadow-sm transition hover:bg-brand-100">
+        <span id="cover-spinner" class="spinner h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-600"></span>
+        Generate cover letter
+      </button>
+    </form>
+  </aside>
+
+  <div class="space-y-6">
+    <section id="resume-out">
+      {% if tailor_out %}{% with out = tailor_out %}{% include "_resume_result.html" %}{% endwith %}{% else %}
+      <div class="flex h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white text-center">
+        <div class="text-4xl">📄</div>
+        <p class="mt-3 font-semibold text-slate-700">Your tailored resume will appear here</p>
+        <p class="mt-1 text-sm text-slate-500">Upload or paste your resume, then hit <span class="font-medium text-brand-600">Tailor resume</span>.</p>
+      </div>
+      {% endif %}
+    </section>
+    <div id="cover-out"></div>
+  </div>
+</div>
+
+<style type="text/tailwindcss">
+  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100; }
+  .chk { @apply h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500; }
+</style>
+{% endif %}
+{% endblock %}

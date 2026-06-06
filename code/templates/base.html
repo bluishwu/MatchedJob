@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MatchedJob — Smart Job Matcher{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','ui-sans-serif','system-ui'] },
+      colors: { brand: { 50:'#eef2ff',100:'#e0e7ff',500:'#6366f1',600:'#4f46e5',700:'#4338ca' } } } } }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <style>
+    /* Always reserve the scrollbar so switching pages of different heights
+       doesn't shift the centered layout left/right. */
+    html { overflow-y: scroll; }
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .spinner.htmx-request { display:inline-flex; }
+    .spinner { display:none; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/80 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+      <a href="/" class="flex items-center gap-2">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white font-extrabold">M</span>
+        <span class="text-lg font-extrabold tracking-tight">Matched<span class="text-brand-600">Job</span></span>
+      </a>
+      <nav class="flex items-center gap-1 text-sm font-medium">
+        {% set p = request.path %}
+        <a href="/" class="rounded-lg px-3 py-1.5 {{ 'bg-brand-50 text-brand-700' if p == '/' else 'text-slate-600 hover:bg-slate-100' }}">Matches</a>
+        <a href="/resume" class="rounded-lg px-3 py-1.5 {{ 'bg-brand-50 text-brand-700' if p.startswith('/resume') else 'text-slate-600 hover:bg-slate-100' }}">Resume Builder</a>
+        <a href="/analytics" class="rounded-lg px-3 py-1.5 {{ 'bg-brand-50 text-brand-700' if p.startswith('/analytics') else 'text-slate-600 hover:bg-slate-100' }}">Market Analytics</a>
+        <a href="/toggle-debug" onclick="{% if not debug %}event.preventDefault();var pw=prompt('Debug password:');if(pw)location.href='/toggle-debug?pw='+encodeURIComponent(pw);{% endif %}" title="Toggle debug logs" class="ml-2 rounded-lg px-2.5 py-1 text-xs font-semibold {{ 'bg-amber-100 text-amber-700' if debug else 'text-slate-400 hover:bg-slate-100' }}">Debug {{ 'ON' if debug else 'OFF' }}</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="mx-auto max-w-7xl px-4 py-8 text-xs text-slate-400">
+    <div class="flex items-center justify-center gap-1">
+      <span>MatchedJob · resume-aware matching, dense retrieval, adaptive ranking.</span>
+      <a href="https://github.com/bluishwu/MatchedJob" target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-brand-600">
+        <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </footer>
+  <script>
+    function showFile(input, id) {
+      const el = document.getElementById(id);
+      const f = input.files[0];
+      if (el) el.textContent = f ? f.name : 'No file chosen';
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
